@@ -83,6 +83,23 @@ destructive|Pollution is very destructive.
 consumption|We should be mindful of our water consumption.
 gasoline|Gasoline is a fossil fuel.
 deforestation|Deforestation causes biodiversity loss.
+`],
+  ["7.5 - Science: Heat", `
+solar|There is a solar panel on that house.
+thermal|Thermal energy is heat energy.
+energy|Humans need calories as a source of energy.
+conduction|Conduction is the movement of heat by direct contact.
+convection|Convection is the movement of heat by the circulation of a liquid or gas.
+thermometer|The temperature is on the thermometer.
+greenhouse|The greenhouse effect is the result of carbon emissions.
+absorption|Absorption means that the waves are incorporated into the surface.
+renewable|The sun is a source of renewable energy.
+electricity|Many homes are heated with electricity.
+nuclear|Nuclear energy is the energy stored in the nucleus of an atom.
+chemical|Chemical energy is the energy released through a chemical reaction.
+generator|The generator is supplying the house with electrical.
+radiation|Radiation is the movement of heat energy through electromagnetic waves.
+transpiration|Transpiration is the process of water movement through a plant.
 `]
 ];
 
@@ -96,4 +113,4 @@ window.INITIAL_WORDS = INITIAL_WORD_GROUPS.flatMap(([list, source]) =>
     };
   })
 );
-window.INITIAL_WORDS_VERSION = 2;
+window.INITIAL_WORDS_VERSION = 3;
