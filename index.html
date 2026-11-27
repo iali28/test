@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#173f35" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Spellwise" />
+    <meta name="description" content="Practice spelling and word meanings with weekly vocabulary lists." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Spellwise — Learn every word</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <button class="brand" data-view="home" aria-label="Spellwise home">
+          <span class="brand-mark">S</span>
+          <span>spellwise</span>
+        </button>
+        <nav aria-label="Main navigation">
+          <button class="nav-button active" data-view="home">Study</button>
+          <button class="nav-button" data-view="library">Word list</button>
+          <button class="nav-button" data-view="progress">Progress</button>
+        </nav>
+        <button class="avatar" data-view="progress" aria-label="View progress">You</button>
+      </header>
+
+      <main>
+        <section id="home-view" class="view active" aria-labelledby="home-title">
+          <div class="hero">
+            <div class="hero-copy">
+              <span class="eyebrow">Your weekly word companion</span>
+              <h1 id="home-title">Small words.<br /><em>Big confidence.</em></h1>
+              <p>Master spelling and meaning, one thoughtful practice at a time.</p>
+              <div class="hero-actions">
+                <button class="button primary" data-start="mixed">Start today's practice <span>→</span></button>
+                <button class="button text-button" data-view="library">Explore your words</button>
+              </div>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <div class="word-card card-back">
+                <span>meaning</span>
+                <strong>curiosity</strong>
+                <small>A desire to learn</small>
+              </div>
+              <div class="word-card card-front">
+                <span>WORD OF THE DAY</span>
+                <strong id="daily-word">resilient</strong>
+                <button class="sound-icon" data-speak="daily" tabindex="-1">♪</button>
+                <small id="daily-meaning">Able to recover quickly from difficulty.</small>
+              </div>
+              <span class="sparkle sparkle-one">✦</span>
+              <span class="sparkle sparkle-two">✧</span>
+              <span class="scribble">practice makes progress</span>
+            </div>
+          </div>
+
+          <div class="stats-strip">
+            <div><strong id="total-stat">150</strong><span>words in your library</span></div>
+            <div><strong id="mastered-stat">0</strong><span>words mastered</span></div>
+            <div><strong id="streak-stat">0</strong><span>day streak</span></div>
+            <div><strong id="accuracy-stat">—</strong><span>quiz accuracy</span></div>
+          </div>
+
+          <section class="practice-section" aria-labelledby="practice-title">
+            <div class="section-heading">
+              <div><span class="eyebrow">Make it stick</span><h2 id="practice-title">Choose your practice</h2></div>
+              <p>Five minutes today is better than an hour next month.</p>
+            </div>
+            <div class="practice-grid">
+              <button class="practice-card coral" data-start="spelling">
+                <span class="card-number">01</span><span class="card-icon">Aa</span>
+                <h3>Spelling studio</h3><p>Hear a word, then spell it with confidence.</p>
+                <span class="card-link">Start spelling <b>↗</b></span>
+              </button>
+              <button class="practice-card yellow" data-start="meaning">
+                <span class="card-number">02</span><span class="card-icon">◐</span>
+                <h3>Meaning match</h3><p>Connect each word to the idea behind it.</p>
+                <span class="card-link">Test your meaning <b>↗</b></span>
+              </button>
+              <button class="practice-card blue" data-start="weak">
+                <span class="card-number">03</span><span class="card-icon">↻</span>
+                <h3>Review &amp; recall</h3><p>Revisit the words that need a little more love.</p>
+                <span class="card-link">Review weak words <b>↗</b></span>
+              </button>
+            </div>
+          </section>
+
+          <section class="weekly-callout">
+            <div><span class="eyebrow">A fresh list, every week</span><h2>Keep your learning growing.</h2><p>Add this week’s words in seconds. Paste a list, or import a CSV file.</p></div>
+            <button class="button cream" data-view="library" data-action="open-import">Add weekly words <span>＋</span></button>
+          </section>
+        </section>
+
+        <section id="library-view" class="view" aria-labelledby="library-title">
+          <div class="page-heading">
+            <div><span class="eyebrow">Your collection</span><h1 id="library-title">Word library</h1><p>Add, edit, search, and organize your weekly words.</p></div>
+            <div class="heading-actions"><button class="button secondary" id="export-button">Export CSV</button><button class="button primary" id="add-words-button">Add words ＋</button></div>
+          </div>
+          <div class="library-toolbar">
+            <label class="search"><span>⌕</span><input id="word-search" type="search" placeholder="Search words or meanings…" /></label>
+            <select id="list-filter" aria-label="Filter by list"><option value="all">All word lists</option></select>
+            <select id="status-filter" aria-label="Filter by learning status"><option value="all">All progress</option><option value="new">New</option><option value="learning">Learning</option><option value="mastered">Mastered</option></select>
+          </div>
+          <div id="word-list" class="word-table"></div>
+          <p id="library-count" class="muted"></p>
+        </section>
+
+        <section id="progress-view" class="view" aria-labelledby="progress-title">
+          <div class="page-heading">
+            <div><span class="eyebrow">Your learning journey</span><h1 id="progress-title">Steady progress,<br /><em>word by word.</em></h1><p>Every attempt helps your memory grow.</p></div>
+          </div>
+          <div class="progress-layout">
+            <div class="progress-main">
+              <div class="progress-card"><span>Overall accuracy</span><strong id="progress-accuracy">—</strong><div class="progress-track"><div id="accuracy-bar"></div></div><small id="progress-attempts">Complete a quiz to get started.</small></div>
+              <div class="progress-card"><span>Words mastered</span><strong id="progress-mastered">0 / 150</strong><div class="progress-track"><div id="mastery-bar"></div></div><small>Get a word right 3 times to master it.</small></div>
+              <div class="progress-card"><span>Current streak</span><strong id="progress-streak">0 days</strong><small>Practice at least one quiz each day.</small></div>
+            </div>
+            <div class="recent-card"><h2>Recent practice</h2><div id="recent-history"><p class="muted">Your completed quizzes will appear here.</p></div></div>
+          </div>
+        </section>
+
+        <section id="quiz-view" class="view quiz-view" aria-labelledby="quiz-title">
+          <div class="quiz-top"><button class="icon-button" id="exit-quiz" aria-label="Exit quiz">←</button><span id="quiz-label">Spelling studio</span><span id="quiz-position">1 / 10</span></div>
+          <div class="quiz-progress"><div id="quiz-progress-bar"></div></div>
+          <div class="quiz-card">
+            <span class="eyebrow" id="quiz-prompt-label">Listen carefully</span>
+            <h1 id="quiz-title">Ready to spell?</h1>
+            <p id="quiz-description">Listen to the word, then type what you hear.</p>
+            <button class="listen-button" id="listen-button">♪ <span>Hear the word</span></button>
+            <div id="quiz-answer-area"></div>
+            <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
+            <button class="button primary quiz-submit" id="quiz-submit">Check answer</button>
+          </div>
+          <p class="quiz-hint">Tip: Practice is for learning, not perfection.</p>
+        </section>
+      </main>
+      <footer><span class="brand footer-brand"><span class="brand-mark">S</span>spellwise</span><p>Built for curious minds.</p></footer>
+    </div>
+
+    <dialog id="import-dialog">
+      <form method="dialog" class="dialog-shell">
+        <div class="dialog-heading"><div><span class="eyebrow">Grow your library</span><h2>Add weekly words</h2></div><button class="icon-button close-dialog" value="cancel" aria-label="Close">×</button></div>
+        <p class="dialog-intro">Use one row per word. Separate the spelling and meaning with a comma or tab.</p>
+        <label>List name<input id="import-list-name" maxlength="60" value="Week 1" required /></label>
+        <label>Paste words<textarea id="import-text" rows="7" placeholder="accomplish, to complete successfully&#10;curious, eager to know or learn"></textarea></label>
+        <div class="file-row"><label for="import-file">Or choose a CSV file</label><input id="import-file" type="file" accept=".csv,.txt,text/csv,text/plain" /></div>
+        <p id="import-message" class="form-message" aria-live="polite"></p>
+        <div class="dialog-actions"><button class="button secondary close-dialog" value="cancel">Cancel</button><button class="button primary" id="import-submit" value="default">Add to library</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="edit-dialog">
+      <form method="dialog" class="dialog-shell">
+        <div class="dialog-heading"><div><span class="eyebrow">Update your library</span><h2>Edit word</h2></div><button class="icon-button close-dialog" value="cancel" aria-label="Close">×</button></div>
+        <input id="edit-id" type="hidden" />
+        <label>Word<input id="edit-word" required maxlength="80" /></label>
+        <label>Meaning<textarea id="edit-meaning" rows="4" required maxlength="500"></textarea></label>
+        <label>List<input id="edit-list" required maxlength="60" /></label>
+        <div class="dialog-actions"><button type="button" class="button danger" id="delete-word">Delete</button><span class="action-spacer"></span><button class="button secondary close-dialog" value="cancel">Cancel</button><button class="button primary" id="edit-submit" value="default">Save changes</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="result-dialog">
+      <div class="dialog-shell result-shell">
+        <span class="result-mark">✦</span><span class="eyebrow">Practice complete</span><h2 id="result-title">Nice work!</h2>
+        <strong id="result-score">8 / 10</strong><p id="result-message">Every practice makes your words a little stronger.</p>
+        <div id="result-review"></div>
+        <div class="dialog-actions"><button class="button secondary" id="result-home">Back home</button><button class="button primary" id="result-again">Practice again</button></div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="initial-words.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

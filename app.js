@@ -1,0 +1,509 @@
+(() => {
+  const STORAGE_KEY = "spellwise-state-v1";
+  const defaults = {
+    words: window.INITIAL_WORDS.map((word, index) => ({
+      ...word,
+      id: `starter-${index}`,
+      correct: 0,
+      attempts: 0,
+      lastPracticed: null
+    })),
+    history: [],
+    lastPracticeDate: null,
+    streak: 0
+  };
+
+  const $ = (selector, parent = document) => parent.querySelector(selector);
+  const $$ = (selector, parent = document) => [...parent.querySelectorAll(selector)];
+  const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+  })[character]);
+  const normalize = (value) => value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+  const shuffle = (items) => {
+    const copy = [...items];
+    for (let index = copy.length - 1; index > 0; index -= 1) {
+      const target = Math.floor(Math.random() * (index + 1));
+      [copy[index], copy[target]] = [copy[target], copy[index]];
+    }
+    return copy;
+  };
+  const todayKey = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  };
+  const yesterdayKey = () => {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  };
+
+  let state = loadState();
+  let quiz = null;
+  let selectedMeaning = null;
+  let answerChecked = false;
+  let dailyWord = state.words[Math.floor(Date.now() / 86400000) % state.words.length] || null;
+  let toastTimer;
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && Array.isArray(saved.words)) {
+        return { ...defaults, ...saved, history: Array.isArray(saved.history) ? saved.history : [] };
+      }
+    } catch (error) {
+      console.error("Could not load saved Spellwise data.", error);
+    }
+    return structuredClone(defaults);
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function wordStatus(word) {
+    if (word.correct >= 3) return "mastered";
+    if (word.attempts > 0) return "learning";
+    return "new";
+  }
+
+  function totals() {
+    const attempts = state.words.reduce((sum, word) => sum + word.attempts, 0);
+    const correct = state.words.reduce((sum, word) => sum + word.correct, 0);
+    return {
+      attempts,
+      correct,
+      mastered: state.words.filter((word) => word.correct >= 3).length,
+      accuracy: attempts ? Math.round((correct / attempts) * 100) : null
+    };
+  }
+
+  function showToast(message) {
+    $("#toast").textContent = message;
+    $("#toast").classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $("#toast").classList.remove("show"), 2600);
+  }
+
+  function showView(name) {
+    $$(".view").forEach((view) => view.classList.toggle("active", view.id === `${name}-view`));
+    $$(".nav-button").forEach((button) => button.classList.toggle("active", button.dataset.view === name));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (name === "home") renderHome();
+    if (name === "library") renderLibrary();
+    if (name === "progress") renderProgress();
+  }
+
+  function renderHome() {
+    const result = totals();
+    if (!state.words.length) {
+      $("#daily-word").textContent = "your word";
+      $("#daily-meaning").textContent = "Add a list to begin your learning journey.";
+      dailyWord = null;
+    } else if (!dailyWord) {
+      dailyWord = state.words[Math.floor(Date.now() / 86400000) % state.words.length];
+    }
+    if (dailyWord) {
+      $("#daily-word").textContent = dailyWord.word;
+      $("#daily-meaning").textContent = dailyWord.meaning;
+    }
+    $("#total-stat").textContent = state.words.length;
+    $("#mastered-stat").textContent = result.mastered;
+    $("#streak-stat").textContent = state.lastPracticeDate && [todayKey(), yesterdayKey()].includes(state.lastPracticeDate) ? state.streak : 0;
+    $("#accuracy-stat").textContent = result.accuracy === null ? "—" : `${result.accuracy}%`;
+  }
+
+  function listOptions(selected = "all") {
+    const lists = [...new Set(state.words.map((word) => word.list).filter(Boolean))].sort();
+    $("#list-filter").innerHTML = '<option value="all">All word lists</option>' +
+      lists.map((list) => `<option value="${escapeHtml(list)}">${escapeHtml(list)}</option>`).join("");
+    $("#list-filter").value = lists.includes(selected) ? selected : "all";
+  }
+
+  function renderLibrary() {
+    const selectedList = $("#list-filter").value;
+    listOptions(selectedList);
+    const query = normalize($("#word-search").value);
+    const list = $("#list-filter").value;
+    const status = $("#status-filter").value;
+    const filtered = state.words.filter((word) =>
+      (!query || `${word.word} ${word.meaning}`.toLocaleLowerCase().includes(query)) &&
+      (list === "all" || word.list === list) &&
+      (status === "all" || wordStatus(word) === status)
+    );
+    $("#word-list").innerHTML = filtered.length ? filtered.map((word) => {
+      const statusName = wordStatus(word);
+      return `<article class="word-row">
+        <strong>${escapeHtml(word.word)}</strong>
+        <span class="meaning">${escapeHtml(word.meaning)}</span>
+        <span class="list-label">${escapeHtml(word.list || "Untitled list")}</span>
+        <span class="status-pill ${statusName}">${statusName}</span>
+        <button class="icon-button edit-word" data-id="${escapeHtml(word.id)}" aria-label="Edit ${escapeHtml(word.word)}">⋯</button>
+      </article>`;
+    }).join("") : '<div class="empty">No words found. Try another search or add a new list.</div>';
+    $("#library-count").textContent = `Showing ${filtered.length} of ${state.words.length} words`;
+  }
+
+  function renderProgress() {
+    const result = totals();
+    $("#progress-accuracy").textContent = result.accuracy === null ? "—" : `${result.accuracy}%`;
+    $("#accuracy-bar").style.width = `${result.accuracy || 0}%`;
+    $("#progress-attempts").textContent = result.attempts ? `${result.correct} correct answers from ${result.attempts} attempts.` : "Complete a quiz to get started.";
+    $("#progress-mastered").textContent = `${result.mastered} / ${state.words.length}`;
+    $("#mastery-bar").style.width = `${state.words.length ? (result.mastered / state.words.length) * 100 : 0}%`;
+    $("#progress-streak").textContent = `${state.lastPracticeDate && [todayKey(), yesterdayKey()].includes(state.lastPracticeDate) ? state.streak : 0} days`;
+    $("#recent-history").innerHTML = state.history.length ? state.history.slice(0, 8).map((entry) => `
+      <div class="history-row">
+        <span class="history-score">${entry.correct}/${entry.total}</span>
+        <span><strong>${escapeHtml(entry.label)}</strong><small>${entry.total} words practiced</small></span>
+        <span class="history-date">${new Date(entry.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+      </div>`).join("") : '<p class="muted">Your completed quizzes will appear here.</p>';
+  }
+
+  function parseRows(text) {
+    const rows = [];
+    let row = [];
+    let field = "";
+    let quoted = false;
+    const delimiter = text.split("\n", 1)[0].includes("\t") ? "\t" : ",";
+    for (let index = 0; index <= text.length; index += 1) {
+      const character = text[index];
+      if (character === '"' && (quoted || field === "" || text[index - 1] === delimiter)) {
+        if (quoted && text[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else {
+          quoted = !quoted;
+        }
+      } else if ((character === delimiter || (character === "\n" || index === text.length)) && !quoted) {
+        row.push(field.trim());
+        field = "";
+        if (character !== delimiter) {
+          if (row.some(Boolean)) rows.push(row);
+          row = [];
+        }
+      } else if (character !== "\r" && index < text.length) {
+        field += character;
+      }
+    }
+    return rows;
+  }
+
+  function isHeader(row) {
+    const first = normalize(row[0] || "");
+    return first === "word" || first === "spelling";
+  }
+
+  function importWords(text, listName) {
+    const rows = parseRows(text);
+    const existing = new Set(state.words.map((word) => normalize(word.word)));
+    let added = 0;
+    let duplicates = 0;
+    const invalid = [];
+    rows.forEach((row, index) => {
+      if (index === 0 && isHeader(row)) return;
+      if (row.length < 2 || !row[0] || !row.slice(1).join(" ").trim()) {
+        invalid.push(index + 1);
+        return;
+      }
+      const word = row[0].trim();
+      const meaning = row.slice(1).join(delimiterForText(text)).trim();
+      const key = normalize(word);
+      if (existing.has(key)) {
+        duplicates += 1;
+        return;
+      }
+      state.words.push({
+        id: `word-${Date.now()}-${added}`,
+        word,
+        meaning,
+        list: listName,
+        correct: 0,
+        attempts: 0,
+        lastPracticed: null
+      });
+      existing.add(key);
+      added += 1;
+    });
+    saveState();
+    return { added, duplicates, invalid };
+  }
+
+  function delimiterForText(text) {
+    return text.split("\n", 1)[0].includes("\t") ? " " : ", ";
+  }
+
+  function exportCsv() {
+    const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
+    const csv = ["Word,Meaning,List", ...state.words.map((word) => [word.word, word.meaning, word.list].map(quote).join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `spellwise-words-${todayKey()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("Your word list has been exported.");
+  }
+
+  function speak(word) {
+    if (!word) return;
+    if (!("speechSynthesis" in window)) {
+      showToast("Speech is not available in this browser. Ask someone to read the word aloud.");
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(word);
+    utterance.rate = 0.82;
+    utterance.lang = "en-US";
+    window.speechSynthesis.speak(utterance);
+  }
+
+  function startQuiz(mode) {
+    if (state.words.length === 0) {
+      showView("library");
+      openImport();
+      return;
+    }
+    let pool = state.words;
+    if (mode === "weak") {
+      const weak = state.words.filter((word) => word.attempts === 0 || word.correct < 3);
+      pool = weak.length ? weak : state.words;
+    }
+    const actualMode = mode === "meaning" ? "meaning" : mode === "spelling" ? "spelling" : Math.random() > 0.5 ? "spelling" : "meaning";
+    quiz = {
+      mode,
+      actualMode,
+      questions: shuffle(pool).slice(0, 10),
+      index: 0,
+      correct: 0,
+      mistakes: []
+    };
+    if (quiz.questions.length < 4 || state.words.length < 4) {
+      quiz.actualMode = "spelling";
+    }
+    showView("quiz");
+    renderQuestion();
+  }
+
+  function questionMode() {
+    if (state.words.length < 4 || quiz.questions.length < 4) return "spelling";
+    return quiz.mode === "mixed" || quiz.mode === "weak" ? (quiz.index % 2 === 0 ? quiz.actualMode : quiz.actualMode === "spelling" ? "meaning" : "spelling") : quiz.actualMode;
+  }
+
+  function meaningChoices(correctWord) {
+    const distractors = shuffle(state.words.filter((word) => word.id !== correctWord.id))
+      .slice(0, 3).map((word) => word.meaning);
+    return shuffle([correctWord.meaning, ...distractors]);
+  }
+
+  function renderQuestion() {
+    const current = quiz.questions[quiz.index];
+    const mode = questionMode();
+    selectedMeaning = null;
+    answerChecked = false;
+    $("#quiz-label").textContent = mode === "spelling" ? "Spelling studio" : "Meaning match";
+    $("#quiz-position").textContent = `${quiz.index + 1} / ${quiz.questions.length}`;
+    $("#quiz-progress-bar").style.width = `${((quiz.index) / quiz.questions.length) * 100}%`;
+    $("#quiz-prompt-label").textContent = mode === "spelling" ? "Listen carefully" : "Find the connection";
+    $("#quiz-title").textContent = mode === "spelling" ? "How do you spell it?" : current.word;
+    $("#quiz-description").textContent = mode === "spelling" ? "Listen to the word, then type the spelling below." : "Choose the meaning that best fits this word.";
+    $("#listen-button").classList.toggle("hidden", mode !== "spelling");
+    $("#quiz-feedback").textContent = "";
+    $("#quiz-feedback").className = "feedback";
+    $("#quiz-submit").textContent = "Check answer";
+    $("#quiz-submit").disabled = true;
+    if (mode === "spelling") {
+      $("#quiz-answer-area").innerHTML = '<input class="spelling-input" id="spelling-answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Your spelling" placeholder="Type the word…" />';
+      $("#spelling-answer").addEventListener("input", () => {
+        $("#quiz-submit").disabled = !$("#spelling-answer").value.trim();
+      });
+      setTimeout(() => $("#spelling-answer").focus(), 50);
+    } else {
+      const options = meaningChoices(current);
+      $("#quiz-answer-area").innerHTML = `<div class="choice-grid">${options.map((option, index) =>
+        `<button class="meaning-choice" data-option="${index}">${escapeHtml(option)}</button>`).join("")}</div>`;
+      $$(".meaning-choice").forEach((button) => button.addEventListener("click", () => {
+        selectedMeaning = options[Number(button.dataset.option)];
+        $$(".meaning-choice").forEach((choice) => choice.classList.toggle("selected", choice === button));
+        $("#quiz-submit").disabled = false;
+      }));
+    }
+  }
+
+  function checkAnswer() {
+    if (!answerChecked) {
+      const current = quiz.questions[quiz.index];
+      const mode = questionMode();
+      const answer = mode === "spelling" ? $("#spelling-answer").value : selectedMeaning;
+      const correct = normalize(answer || "") === normalize(mode === "spelling" ? current.word : current.meaning);
+      current.attempts += 1;
+      if (correct) current.correct += 1;
+      else quiz.mistakes.push(current);
+      quiz.correct += Number(correct);
+      saveState();
+      $("#quiz-feedback").textContent = correct ? "That’s right — nicely done!" :
+        mode === "spelling" ? `Not quite. The spelling is “${current.word}”.` : `Good try. “${current.word}” means: ${current.meaning}`;
+      $("#quiz-feedback").className = `feedback ${correct ? "good" : "bad"}`;
+      if (mode === "spelling") {
+        $("#spelling-answer").disabled = true;
+      } else {
+        $$(".meaning-choice").forEach((button) => {
+          button.disabled = true;
+          button.classList.toggle("correct", normalize(button.textContent) === normalize(current.meaning));
+          if (button.classList.contains("selected") && !correct) button.classList.add("incorrect");
+        });
+      }
+      answerChecked = true;
+      $("#quiz-submit").textContent = quiz.index === quiz.questions.length - 1 ? "See results" : "Next word →";
+      $("#quiz-submit").disabled = false;
+    } else if (quiz.index < quiz.questions.length - 1) {
+      quiz.index += 1;
+      renderQuestion();
+    } else {
+      finishQuiz();
+    }
+  }
+
+  function finishQuiz() {
+    $("#quiz-progress-bar").style.width = "100%";
+    const date = todayKey();
+    if (state.lastPracticeDate !== date) {
+      state.streak = state.lastPracticeDate === yesterdayKey() ? state.streak + 1 : 1;
+      state.lastPracticeDate = date;
+    }
+    const labels = { spelling: "Spelling studio", meaning: "Meaning match", mixed: "Mixed practice", weak: "Review & recall" };
+    state.history.unshift({
+      date: new Date().toISOString(),
+      label: labels[quiz.mode],
+      correct: quiz.correct,
+      total: quiz.questions.length
+    });
+    state.history = state.history.slice(0, 30);
+    saveState();
+    $("#result-score").textContent = `${quiz.correct} / ${quiz.questions.length}`;
+    $("#result-title").textContent = quiz.correct === quiz.questions.length ? "Perfect practice!" : quiz.correct >= quiz.questions.length * 0.7 ? "Nicely done!" : "Keep growing!";
+    $("#result-message").textContent = quiz.correct === quiz.questions.length ?
+      "Every word is getting a little more familiar." : "Every attempt makes the next one easier.";
+    $("#result-review").innerHTML = quiz.mistakes.length ?
+      `<div class="review-list"><p><strong>Words to revisit</strong></p>${quiz.mistakes.map((word) => `<p>${escapeHtml(word.word)} — ${escapeHtml(word.meaning)}</p>`).join("")}</div>` : "";
+    $("#result-dialog").showModal();
+  }
+
+  function closeQuiz() {
+    const wasStarted = quiz && quiz.index < quiz.questions.length - 1;
+    if (wasStarted && !window.confirm("Leave this quiz? Your completed answers are already saved.")) return;
+    quiz = null;
+    showView("home");
+  }
+
+  function openImport() {
+    $("#import-message").textContent = "";
+    $("#import-text").value = "";
+    $("#import-dialog").showModal();
+  }
+
+  function editWord(id) {
+    const word = state.words.find((entry) => entry.id === id);
+    if (!word) return;
+    $("#edit-id").value = word.id;
+    $("#edit-word").value = word.word;
+    $("#edit-meaning").value = word.meaning;
+    $("#edit-list").value = word.list || "";
+    $("#edit-dialog").showModal();
+  }
+
+  $$("[data-view]").forEach((button) => button.addEventListener("click", () => {
+    showView(button.dataset.view);
+    if (button.dataset.action === "open-import") setTimeout(openImport, 50);
+  }));
+  $$("[data-start]").forEach((button) => button.addEventListener("click", () => startQuiz(button.dataset.start)));
+  $("[data-speak]").addEventListener("click", () => speak(dailyWord?.word));
+  $("#word-search").addEventListener("input", renderLibrary);
+  $("#list-filter").addEventListener("change", renderLibrary);
+  $("#status-filter").addEventListener("change", renderLibrary);
+  $("#export-button").addEventListener("click", exportCsv);
+  $("#add-words-button").addEventListener("click", openImport);
+  $("#word-list").addEventListener("click", (event) => {
+    const button = event.target.closest(".edit-word");
+    if (button) editWord(button.dataset.id);
+  });
+  $("#import-file").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (file.size > 1000000) {
+      $("#import-message").textContent = "Choose a file smaller than 1 MB.";
+      event.target.value = "";
+      return;
+    }
+    $("#import-text").value = await file.text();
+    $("#import-message").textContent = `${file.name} is ready to import.`;
+  });
+  $("#import-submit").addEventListener("click", (event) => {
+    event.preventDefault();
+    const text = $("#import-text").value.trim();
+    const listName = $("#import-list-name").value.trim();
+    if (!text || !listName) {
+      $("#import-message").textContent = "Enter a list name and at least one word with its meaning.";
+      return;
+    }
+    const result = importWords(text, listName);
+    if (result.added === 0) {
+      $("#import-message").textContent = "No new words were added. Check the format and make sure they are not already in your library.";
+      return;
+    }
+    dailyWord = state.words[Math.floor(Date.now() / 86400000) % state.words.length];
+    $("#import-dialog").close();
+    renderLibrary();
+    renderHome();
+    const skipped = result.duplicates + result.invalid.length;
+    showToast(`Added ${result.added} word${result.added === 1 ? "" : "s"}${skipped ? `; skipped ${skipped}` : ""}.`);
+  });
+  $("#edit-submit").addEventListener("click", (event) => {
+    event.preventDefault();
+    const word = state.words.find((entry) => entry.id === $("#edit-id").value);
+    if (!word || !$("#edit-word").value.trim() || !$("#edit-meaning").value.trim() || !$("#edit-list").value.trim()) return;
+    const duplicate = state.words.some((entry) => entry.id !== word.id && normalize(entry.word) === normalize($("#edit-word").value));
+    if (duplicate) {
+      showToast("That word is already in your library.");
+      return;
+    }
+    word.word = $("#edit-word").value.trim();
+    word.meaning = $("#edit-meaning").value.trim();
+    word.list = $("#edit-list").value.trim();
+    saveState();
+    $("#edit-dialog").close();
+    renderLibrary();
+    showToast("Word updated.");
+  });
+  $("#delete-word").addEventListener("click", () => {
+    const word = state.words.find((entry) => entry.id === $("#edit-id").value);
+    if (!word || !window.confirm(`Delete “${word.word}” from your library?`)) return;
+    state.words = state.words.filter((entry) => entry.id !== word.id);
+    saveState();
+    $("#edit-dialog").close();
+    renderLibrary();
+    renderHome();
+    showToast("Word deleted.");
+  });
+  $("#listen-button").addEventListener("click", () => speak(quiz.questions[quiz.index].word));
+  $("#quiz-submit").addEventListener("click", checkAnswer);
+  $("#quiz-answer-area").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !$("#quiz-submit").disabled) checkAnswer();
+  });
+  $("#exit-quiz").addEventListener("click", closeQuiz);
+  $("#result-home").addEventListener("click", () => {
+    $("#result-dialog").close();
+    quiz = null;
+    showView("home");
+  });
+  $("#result-again").addEventListener("click", () => {
+    const mode = quiz.mode;
+    $("#result-dialog").close();
+    startQuiz(mode);
+  });
+  $$(".close-dialog").forEach((button) => button.addEventListener("click", () => button.closest("dialog").close()));
+
+  renderHome();
+  if ("serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("./sw.js").catch((error) => console.warn("Offline mode unavailable.", error));
+  }
+})();
