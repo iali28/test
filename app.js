@@ -48,12 +48,25 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (saved && Array.isArray(saved.words)) {
-        return { ...defaults, ...saved, history: Array.isArray(saved.history) ? saved.history : [] };
+        let loaded = { ...defaults, ...saved, history: Array.isArray(saved.history) ? saved.history : [] };
+        if (loaded.seedVersion !== window.INITIAL_WORDS_VERSION) {
+          const customWords = loaded.words.filter((word) => !String(word.id).startsWith("starter-"));
+          loaded.words = [
+            ...defaults.words.map((word) => ({ ...word })),
+            ...customWords
+          ];
+          loaded.history = [];
+          loaded.seedVersion = window.INITIAL_WORDS_VERSION;
+          loaded.lastPracticeDate = null;
+          loaded.streak = 0;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(loaded));
+        }
+        return loaded;
       }
     } catch (error) {
       console.error("Could not load saved Spellwise data.", error);
     }
-    return structuredClone(defaults);
+    return structuredClone({ ...defaults, seedVersion: window.INITIAL_WORDS_VERSION });
   }
 
   function saveState() {
