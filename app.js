@@ -166,8 +166,8 @@
     $("#progress-streak").textContent = `${state.lastPracticeDate && [todayKey(), yesterdayKey()].includes(state.lastPracticeDate) ? state.streak : 0} days`;
     $("#recent-history").innerHTML = state.history.length ? state.history.slice(0, 8).map((entry) => `
       <div class="history-row">
-        <span class="history-score">${entry.correct}/${entry.total}</span>
-        <span><strong>${escapeHtml(entry.label)}</strong><small>${entry.total} words practiced</small></span>
+        <span class="history-score">${entry.points ?? entry.correct * 5}</span>
+        <span><strong>${escapeHtml(entry.label)}</strong><small>${entry.correct}/${entry.total} correct · ${entry.points ?? entry.correct * 5}/${entry.maxPoints ?? entry.total * 5} points</small></span>
         <span class="history-date">${new Date(entry.date).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
       </div>`).join("") : '<p class="muted">Your completed quizzes will appear here.</p>';
   }
@@ -288,6 +288,8 @@
       questions: shuffle(pool).slice(0, 10),
       index: 0,
       correct: 0,
+      points: 0,
+      questionHints: 0,
       mistakes: []
     };
     if (quiz.questions.length < 4 || state.words.length < 4) {
@@ -313,6 +315,7 @@
     const mode = questionMode();
     selectedMeaning = null;
     answerChecked = false;
+    quiz.questionHints = 0;
     $("#quiz-label").textContent = mode === "spelling" ? "Spelling studio" : "Meaning match";
     $("#quiz-position").textContent = `${quiz.index + 1} / ${quiz.questions.length}`;
     $("#quiz-progress-bar").style.width = `${((quiz.index) / quiz.questions.length) * 100}%`;
@@ -322,6 +325,11 @@
     $("#listen-button").classList.toggle("hidden", mode !== "spelling");
     $("#quiz-feedback").textContent = "";
     $("#quiz-feedback").className = "feedback";
+    $("#quiz-score").textContent = `${quiz.points} point${quiz.points === 1 ? "" : "s"}`;
+    $("#spelling-help").classList.toggle("hidden", mode !== "spelling");
+    $("#hint-preview").textContent = "";
+    $("#reveal-letter").disabled = false;
+    $("#solve-word").disabled = false;
     $("#quiz-submit").textContent = "Check answer";
     $("#quiz-submit").disabled = true;
     if (mode === "spelling") {
@@ -348,12 +356,9 @@
       const mode = questionMode();
       const answer = mode === "spelling" ? $("#spelling-answer").value : selectedMeaning;
       const correct = normalize(answer || "") === normalize(mode === "spelling" ? current.word : current.meaning);
-      current.attempts += 1;
-      if (correct) current.correct += 1;
-      else quiz.mistakes.push(current);
-      quiz.correct += Number(correct);
-      saveState();
-      $("#quiz-feedback").textContent = correct ? "That’s right — nicely done!" :
+      finishAnswer(current, mode, correct);
+      $("#quiz-feedback").textContent = correct ?
+        `That’s right — nicely done! +${questionPoints(mode)}` :
         mode === "spelling" ? `Not quite. The spelling is “${current.word}”.` : `Good try. “${current.word}” means: ${current.meaning}`;
       $("#quiz-feedback").className = `feedback ${correct ? "good" : "bad"}`;
       if (mode === "spelling") {
@@ -365,15 +370,68 @@
           if (button.classList.contains("selected") && !correct) button.classList.add("incorrect");
         });
       }
-      answerChecked = true;
-      $("#quiz-submit").textContent = quiz.index === quiz.questions.length - 1 ? "See results" : "Next word →";
-      $("#quiz-submit").disabled = false;
+      afterAnswer();
     } else if (quiz.index < quiz.questions.length - 1) {
       quiz.index += 1;
       renderQuestion();
     } else {
       finishQuiz();
     }
+
+  }
+
+  function questionPoints(mode) {
+    return mode === "spelling" ? Math.max(0, 5 - quiz.questionHints * 2) : 5;
+  }
+
+  function finishAnswer(current, mode, correct) {
+    current.attempts += 1;
+    current.lastPracticed = new Date().toISOString();
+    if (correct) {
+      current.correct += 1;
+      quiz.correct += 1;
+      quiz.points += questionPoints(mode);
+    } else {
+      quiz.mistakes.push(current);
+    }
+    saveState();
+    $("#quiz-score").textContent = `${quiz.points} point${quiz.points === 1 ? "" : "s"}`;
+  }
+
+  function afterAnswer() {
+    answerChecked = true;
+    $("#quiz-submit").textContent = quiz.index === quiz.questions.length - 1 ? "See results" : "Next word →";
+    $("#quiz-submit").disabled = false;
+    $("#reveal-letter").disabled = true;
+    $("#solve-word").disabled = true;
+  }
+
+  function revealLetter() {
+    if (questionMode() !== "spelling" || answerChecked) return;
+    const word = quiz.questions[quiz.index].word;
+    quiz.questionHints += 1;
+    const revealed = Math.min(quiz.questionHints, word.length);
+    $("#hint-preview").textContent = [...word].map((character, index) =>
+      index < revealed ? character : " _").join("");
+    if (revealed === word.length) {
+      $("#quiz-feedback").textContent = "The full word is revealed. Solve it to continue for 0 points, or check your spelling.";
+    } else {
+      $("#quiz-feedback").textContent = `Letter ${revealed} revealed. A correct spelling is now worth ${questionPoints("spelling")} points.`;
+    }
+    $("#quiz-feedback").className = "feedback";
+    $("#reveal-letter").disabled = revealed === word.length;
+  }
+
+  function solveWord() {
+    if (questionMode() !== "spelling" || answerChecked) return;
+    const current = quiz.questions[quiz.index];
+    finishAnswer(current, "spelling", false);
+    $("#spelling-answer").value = current.word;
+    $("#spelling-answer").disabled = true;
+    $("#hint-preview").textContent = current.word;
+    $("#quiz-feedback").textContent = `The answer is “${current.word}”. 0 points collected — add it to your next review.`;
+    $("#quiz-feedback").className = "feedback bad";
+    afterAnswer();
   }
 
   function finishQuiz() {
@@ -388,11 +446,13 @@
       date: new Date().toISOString(),
       label: labels[quiz.mode],
       correct: quiz.correct,
-      total: quiz.questions.length
+      total: quiz.questions.length,
+      points: quiz.points,
+      maxPoints: quiz.questions.length * 5
     });
     state.history = state.history.slice(0, 30);
     saveState();
-    $("#result-score").textContent = `${quiz.correct} / ${quiz.questions.length}`;
+    $("#result-score").textContent = `${quiz.points} / ${quiz.questions.length * 5} points`;
     $("#result-title").textContent = quiz.correct === quiz.questions.length ? "Perfect practice!" : quiz.correct >= quiz.questions.length * 0.7 ? "Nicely done!" : "Keep growing!";
     $("#result-message").textContent = quiz.correct === quiz.questions.length ?
       "Every word is getting a little more familiar." : "Every attempt makes the next one easier.";
@@ -498,6 +558,8 @@
     showToast("Word deleted.");
   });
   $("#listen-button").addEventListener("click", () => speak(quiz.questions[quiz.index].word));
+  $("#reveal-letter").addEventListener("click", revealLetter);
+  $("#solve-word").addEventListener("click", solveWord);
   $("#quiz-submit").addEventListener("click", checkAnswer);
   $("#quiz-answer-area").addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !$("#quiz-submit").disabled) checkAnswer();

@@ -126,6 +126,7 @@
 
         <section id="quiz-view" class="view quiz-view" aria-labelledby="quiz-title">
           <div class="quiz-top"><button class="icon-button" id="exit-quiz" aria-label="Exit quiz">←</button><span id="quiz-label">Spelling studio</span><span id="quiz-position">1 / 10</span></div>
+          <div class="quiz-scorebar"><span id="quiz-score">0 points</span><small>Correct: +5 · Letter hint: −2 · Solve: 0</small></div>
           <div class="quiz-progress"><div id="quiz-progress-bar"></div></div>
           <div class="quiz-card">
             <span class="eyebrow" id="quiz-prompt-label">Listen carefully</span>
@@ -133,6 +134,11 @@
             <p id="quiz-description">Listen to the word, then type what you hear.</p>
             <button class="listen-button" id="listen-button">♪ <span>Hear the word</span></button>
             <div id="quiz-answer-area"></div>
+            <div class="spelling-help" id="spelling-help">
+              <div class="hint-preview" id="hint-preview" aria-live="polite"></div>
+              <button class="button secondary" id="reveal-letter">Next letter (−2)</button>
+              <button class="button secondary" id="solve-word">Solve word (0)</button>
+            </div>
             <p id="quiz-feedback" class="feedback" aria-live="polite"></p>
             <button class="button primary quiz-submit" id="quiz-submit">Check answer</button>
           </div>
@@ -168,7 +174,7 @@
     <dialog id="result-dialog">
       <div class="dialog-shell result-shell">
         <span class="result-mark">✦</span><span class="eyebrow">Practice complete</span><h2 id="result-title">Nice work!</h2>
-        <strong id="result-score">8 / 10</strong><p id="result-message">Every practice makes your words a little stronger.</p>
+        <strong id="result-score">40 points</strong><p id="result-message">Every practice makes your words a little stronger.</p>
         <div id="result-review"></div>
         <div class="dialog-actions"><button class="button secondary" id="result-home">Back home</button><button class="button primary" id="result-again">Practice again</button></div>
       </div>
