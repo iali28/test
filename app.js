@@ -623,6 +623,18 @@
 
   renderHome();
   if ("serviceWorker" in navigator && window.isSecureContext) {
-    navigator.serviceWorker.register("./sw.js").catch((error) => console.warn("Offline mode unavailable.", error));
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!refreshing && navigator.serviceWorker.controller) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register("./sw.js")
+      .then((registration) => {
+        registration.update();
+        window.setInterval(() => registration.update(), 60 * 1000);
+      })
+      .catch((error) => console.warn("Offline mode unavailable.", error));
   }
 })();

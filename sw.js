@@ -1,4 +1,4 @@
-const CACHE = "spellwise-v10";
+const CACHE = "spellwise-v11";
 const ASSETS = ["./", "./index.html", "./styles.css", "./initial-words.js", "./app.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -16,12 +16,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
+    fetch(event.request).then((response) => {
       if (response.ok && new URL(event.request.url).origin === self.location.origin) {
         const copy = response.clone();
-        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        event.waitUntil(caches.open(CACHE).then((cache) => cache.put(event.request, copy)));
       }
       return response;
-    }))
+    }).catch(() => caches.match(event.request).then((cached) => cached || caches.match("./index.html")))
   );
 });
