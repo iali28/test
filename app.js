@@ -333,7 +333,7 @@
     $("#quiz-submit").textContent = "Check answer";
     $("#quiz-submit").disabled = true;
     if (mode === "spelling") {
-      $("#quiz-answer-area").innerHTML = '<input class="spelling-input" id="spelling-answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Your spelling" placeholder="Type the word…" />';
+      $("#quiz-answer-area").innerHTML = '<input class="spelling-input" id="spelling-answer" type="text" name="spelling-practice-answer" inputmode="text" enterkeyhint="done" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="Your spelling" placeholder="Type the word…" />';
       $("#spelling-answer").addEventListener("input", () => {
         $("#quiz-submit").disabled = !$("#spelling-answer").value.trim();
       });
