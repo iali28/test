@@ -304,10 +304,22 @@
     return quiz.mode === "mixed" || quiz.mode === "weak" ? (quiz.index % 2 === 0 ? quiz.actualMode : quiz.actualMode === "spelling" ? "meaning" : "spelling") : quiz.actualMode;
   }
 
-  function meaningChoices(correctWord) {
-    const distractors = shuffle(state.words.filter((word) => word.id !== correctWord.id))
-      .slice(0, 3).map((word) => word.meaning);
-    return shuffle([correctWord.meaning, ...distractors]);
+  function wordChoices(correctWord) {
+    const choices = [correctWord.word];
+    const candidates = shuffle(state.words);
+    for (const candidate of candidates) {
+      const duplicate = choices.some((word) => normalize(word) === normalize(candidate.word));
+      if (!duplicate) choices.push(candidate.word);
+      if (choices.length === 4) break;
+    }
+    return shuffle(choices);
+  }
+
+  function blankSentence(word) {
+    const escaped = word.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = new RegExp(`\\b${escaped}\\b`, "i");
+    if (pattern.test(word.meaning)) return word.meaning.replace(pattern, "________");
+    return `________ means: ${word.meaning}`;
   }
 
   function renderQuestion() {
@@ -319,9 +331,9 @@
     $("#quiz-label").textContent = mode === "spelling" ? "Spelling studio" : "Meaning match";
     $("#quiz-position").textContent = `${quiz.index + 1} / ${quiz.questions.length}`;
     $("#quiz-progress-bar").style.width = `${((quiz.index) / quiz.questions.length) * 100}%`;
-    $("#quiz-prompt-label").textContent = mode === "spelling" ? "Listen carefully" : "Find the connection";
-    $("#quiz-title").textContent = mode === "spelling" ? "How do you spell it?" : current.word;
-    $("#quiz-description").textContent = mode === "spelling" ? "Listen to the word, then type the spelling below." : "Choose the meaning that best fits this word.";
+    $("#quiz-prompt-label").textContent = mode === "spelling" ? "Listen carefully" : "Fill in the blank";
+    $("#quiz-title").textContent = mode === "spelling" ? "How do you spell it?" : blankSentence(current);
+    $("#quiz-description").textContent = mode === "spelling" ? "Listen to the word, then type the spelling below." : "Choose the word that completes the sentence.";
     $("#listen-button").classList.toggle("hidden", mode !== "spelling");
     $("#quiz-feedback").textContent = "";
     $("#quiz-feedback").className = "feedback";
@@ -339,7 +351,7 @@
       });
       setTimeout(() => $("#spelling-answer").focus(), 50);
     } else {
-      const options = meaningChoices(current);
+      const options = wordChoices(current);
       $("#quiz-answer-area").innerHTML = `<div class="choice-grid">${options.map((option, index) =>
         `<button class="meaning-choice" data-option="${index}">${escapeHtml(option)}</button>`).join("")}</div>`;
       $$(".meaning-choice").forEach((button) => button.addEventListener("click", () => {
@@ -355,18 +367,18 @@
       const current = quiz.questions[quiz.index];
       const mode = questionMode();
       const answer = mode === "spelling" ? $("#spelling-answer").value : selectedMeaning;
-      const correct = normalize(answer || "") === normalize(mode === "spelling" ? current.word : current.meaning);
+      const correct = normalize(answer || "") === normalize(current.word);
       finishAnswer(current, mode, correct);
       $("#quiz-feedback").textContent = correct ?
         `That’s right — nicely done! +${questionPoints(mode)}` :
-        mode === "spelling" ? `Not quite. The spelling is “${current.word}”.` : `Good try. “${current.word}” means: ${current.meaning}`;
+        mode === "spelling" ? `Not quite. The spelling is “${current.word}”.` : `Good try. The correct word is “${current.word}”.`;
       $("#quiz-feedback").className = `feedback ${correct ? "good" : "bad"}`;
       if (mode === "spelling") {
         $("#spelling-answer").disabled = true;
       } else {
         $$(".meaning-choice").forEach((button) => {
           button.disabled = true;
-          button.classList.toggle("correct", normalize(button.textContent) === normalize(current.meaning));
+          button.classList.toggle("correct", normalize(button.textContent) === normalize(current.word));
           if (button.classList.contains("selected") && !correct) button.classList.add("incorrect");
         });
       }
