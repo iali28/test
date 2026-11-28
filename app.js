@@ -123,6 +123,18 @@
     $("#mastered-stat").textContent = result.mastered;
     $("#streak-stat").textContent = state.lastPracticeDate && [todayKey(), yesterdayKey()].includes(state.lastPracticeDate) ? state.streak : 0;
     $("#accuracy-stat").textContent = result.accuracy === null ? "—" : `${result.accuracy}%`;
+    renderPracticeLists();
+  }
+
+  function renderPracticeLists() {
+    const selected = $("#practice-list").value;
+    const lists = [...new Set(state.words.map((word) => word.list).filter(Boolean))].sort();
+    $("#practice-list").innerHTML = '<option value="all">All word lists — 15 questions</option>' +
+      lists.map((list) => {
+        const count = Math.min(15, state.words.filter((word) => word.list === list).length);
+        return `<option value="${escapeHtml(list)}">${escapeHtml(list)} — ${count} question${count === 1 ? "" : "s"}</option>`;
+      }).join("");
+    $("#practice-list").value = lists.includes(selected) ? selected : "all";
   }
 
   function listOptions(selected = "all") {
@@ -276,23 +288,25 @@
       openImport();
       return;
     }
-    let pool = state.words;
+    const selectedList = $("#practice-list").value;
+    let pool = selectedList === "all" ? state.words : state.words.filter((word) => word.list === selectedList);
     if (mode === "weak") {
-      const weak = state.words.filter((word) => word.attempts === 0 || word.correct < 3);
-      pool = weak.length ? weak : state.words;
+      const weak = pool.filter((word) => word.attempts === 0 || word.correct < 3);
+      pool = weak.length ? weak : pool;
     }
     const actualMode = mode === "meaning" ? "meaning" : mode === "spelling" ? "spelling" : Math.random() > 0.5 ? "spelling" : "meaning";
     quiz = {
       mode,
       actualMode,
-      questions: shuffle(pool).slice(0, 10),
+      questions: shuffle(pool).slice(0, 15),
+      sourceWords: pool,
       index: 0,
       correct: 0,
       points: 0,
       questionHints: 0,
       mistakes: []
     };
-    if (quiz.questions.length < 4 || state.words.length < 4) {
+    if (quiz.questions.length < 4 || pool.length < 4) {
       quiz.actualMode = "spelling";
     }
     showView("quiz");
@@ -300,13 +314,13 @@
   }
 
   function questionMode() {
-    if (state.words.length < 4 || quiz.questions.length < 4) return "spelling";
+    if (quiz.sourceWords.length < 4 || quiz.questions.length < 4) return "spelling";
     return quiz.mode === "mixed" || quiz.mode === "weak" ? (quiz.index % 2 === 0 ? quiz.actualMode : quiz.actualMode === "spelling" ? "meaning" : "spelling") : quiz.actualMode;
   }
 
   function wordChoices(correctWord) {
     const choices = [correctWord.word];
-    const candidates = shuffle(state.words);
+    const candidates = shuffle(quiz.sourceWords);
     for (const candidate of candidates) {
       const duplicate = choices.some((word) => normalize(word) === normalize(candidate.word));
       if (!duplicate) choices.push(candidate.word);
