@@ -409,17 +409,35 @@
   function revealLetter() {
     if (questionMode() !== "spelling" || answerChecked) return;
     const word = quiz.questions[quiz.index].word;
+    const input = $("#spelling-answer");
+    const typed = normalize(input.value);
+    const expectedPrefix = normalize(word).slice(0, typed.length);
+    if (typed !== expectedPrefix) {
+      $("#quiz-feedback").textContent = "The letters entered so far are not correct. Please fix the spelling before asking for the next letter.";
+      $("#quiz-feedback").className = "feedback bad";
+      input.focus();
+      return;
+    }
+    if (typed.length >= word.length) {
+      $("#quiz-feedback").textContent = "You have typed the full word. Check your answer.";
+      $("#quiz-feedback").className = "feedback";
+      return;
+    }
     quiz.questionHints += 1;
-    const revealed = Math.min(quiz.questionHints, word.length);
-    $("#hint-preview").textContent = [...word].map((character, index) =>
-      index < revealed ? character : " _").join("");
+    const nextLetter = word[typed.length];
+    input.value = input.value + nextLetter;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const revealed = input.value.length;
+    $("#hint-preview").textContent = input.value.split("").join(" ") + Array.from({ length: word.length - revealed }, () => " _").join("");
     if (revealed === word.length) {
-      $("#quiz-feedback").textContent = "The full word is revealed. Solve it to continue for 0 points, or check your spelling.";
+      $("#quiz-feedback").textContent = "The final letter is revealed. Check your spelling to submit the word.";
     } else {
-      $("#quiz-feedback").textContent = `Letter ${revealed} revealed. A correct spelling is now worth ${questionPoints("spelling")} points.`;
+      $("#quiz-feedback").textContent = `Next letter added. A correct spelling is now worth ${questionPoints("spelling")} points.`;
     }
     $("#quiz-feedback").className = "feedback";
     $("#reveal-letter").disabled = revealed === word.length;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
   }
 
   function solveWord() {
