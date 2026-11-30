@@ -127,7 +127,8 @@
   }
 
   function renderPracticeLists() {
-    const selected = $("#practice-list").value;
+    const defaultList = "7.11 - Math Words";
+    const selected = $("#practice-list").dataset.initialized ? $("#practice-list").value : defaultList;
     const lists = [...new Set(state.words.map((word) => word.list).filter(Boolean))].sort();
     $("#practice-list").innerHTML = '<option value="all">All word lists — 15 questions</option>' +
       lists.map((list) => {
@@ -135,6 +136,7 @@
         return `<option value="${escapeHtml(list)}">${escapeHtml(list)} — ${count} question${count === 1 ? "" : "s"}</option>`;
       }).join("");
     $("#practice-list").value = lists.includes(selected) ? selected : "all";
+    $("#practice-list").dataset.initialized = "true";
   }
 
   function listOptions(selected = "all") {

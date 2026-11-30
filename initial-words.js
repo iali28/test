@@ -100,6 +100,23 @@ chemical|Chemical energy is the energy released through a chemical reaction.
 generator|The generator is supplying the house with electrical.
 radiation|Radiation is the movement of heat energy through electromagnetic waves.
 transpiration|Transpiration is the process of water movement through a plant.
+`],
+  ["7.11 - Math Words", `
+division|Division is sometimes difficult.
+fraction|What fraction of the pizza can I eat?
+addition|This equation involves addition of decimals.
+rectangle|What is the area of the rectangle?
+accuracy|Check your work for accuracy.
+calculation|I finished my calculation.
+arithmetic|Her arithmetic is very strong.
+computation|The computation with the calculator is challenging.
+subtraction|I first learned subtraction in Grade 1.
+exponent|The x has an exponent of two.
+calculator|You may use your calculator.
+divisible|Four is divisible by two.
+trigonometry|Trigonometry involves shapes.
+multiplication|We are having a test on multiplication.
+mathematician|The mathematician is a calculus expert.
 `]
 ];
 
@@ -113,4 +130,4 @@ window.INITIAL_WORDS = INITIAL_WORD_GROUPS.flatMap(([list, source]) =>
     };
   })
 );
-window.INITIAL_WORDS_VERSION = 3;
+window.INITIAL_WORDS_VERSION = 4;
