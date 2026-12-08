@@ -117,6 +117,23 @@ divisible|Four is divisible by two.
 trigonometry|Trigonometry involves shapes.
 multiplication|We are having a test on multiplication.
 mathematician|The mathematician is a calculus expert.
+`],
+  ["7.12 - Financial Words", `
+business|The business is making a lot of money.
+profitable|The business closed because it's not profitable.
+cashier|The cashier is very friendly.
+mortgage|A mortgage is a loan for a house.
+statement|The bank provided me with a statement.
+accountant|The accountant made a report for this business.
+withdraw|She went to the bank to withdraw money.
+deposit|She made a deposit of twenty dollars.
+transaction|The bank processed the transaction.
+currency|The toonie is a Canadian currency.
+economics|Economics is the study of the transfer of wealth.
+retirement|She is saving money for retirement.
+investment|The investment was not profitable.
+financial|The company produced financial reports.
+institution|The bank is a financial institution.
 `]
 ];
 
@@ -130,4 +147,4 @@ window.INITIAL_WORDS = INITIAL_WORD_GROUPS.flatMap(([list, source]) =>
     };
   })
 );
-window.INITIAL_WORDS_VERSION = 4;
+window.INITIAL_WORDS_VERSION = 5;

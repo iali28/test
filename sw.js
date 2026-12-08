@@ -1,4 +1,4 @@
-const CACHE = "spellwise-v12";
+const CACHE = "spellwise-v13";
 const ASSETS = ["./", "./index.html", "./styles.css", "./initial-words.js", "./app.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

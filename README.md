@@ -1,6 +1,6 @@
 # Spellwise
 
-Spellwise is a mobile-friendly web app for practicing spelling and word meanings. It starts with the 105 entries from the supplied spelling sheets and stores word lists, quiz results, and progress in the current browser.
+Spellwise is a mobile-friendly web app for practicing spelling and word meanings. It starts with the 120 entries from the supplied spelling sheets and stores word lists, quiz results, and progress in the current browser.
 
 Spelling answers are worth 5 points. Each revealed letter reduces that answer's score by 2 points, with a minimum of 0. Choosing **Solve word** reveals the spelling and records the attempt without awarding points.
 

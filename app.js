@@ -127,7 +127,7 @@
   }
 
   function renderPracticeLists() {
-    const defaultList = "7.11 - Math Words";
+    const defaultList = "7.12 - Financial Words";
     const selected = $("#practice-list").dataset.initialized ? $("#practice-list").value : defaultList;
     const lists = [...new Set(state.words.map((word) => word.list).filter(Boolean))].sort();
     $("#practice-list").innerHTML = '<option value="all">All word lists — 15 questions</option>' +
